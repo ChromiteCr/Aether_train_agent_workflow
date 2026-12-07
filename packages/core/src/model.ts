@@ -21,7 +21,12 @@ export interface Endpoint {
   snapshot?: Snapshot
 }
 
-/** planned：还没到；arrived：到过；passed：没停，直接过去了（Agent 跳过了这一步）。 */
+/**
+ * planned：还没到。
+ * arrived：到过，有存档，可以退回来。
+ * passed：做完了但没在这里停（Agent 一口气完成了几步），没有存档，不能退回来。
+ *         一辆车到达某站时，现行路径上排在它前面、还是 planned 的站都变成 passed。
+ */
 export type StopStatus = 'planned' | 'arrived' | 'passed'
 
 /** 中间站：Agent 计划里的一个子目标。 */
@@ -45,7 +50,9 @@ export interface Stop {
 export interface AbandonedBranch {
   /** 岔出的位置：一个中间站，或者起点站。 */
   fromStationId: StationId
+  /** 被换下的那辆车。 */
   trainId: TrainId
+  /** 退站那一刻排在 fromStationId 之后的所有站，不论到没到过，按原来的顺序。 */
   stopIds: StationId[]
   /** 被放弃时末端的存档。 */
   discarded: Snapshot
@@ -86,11 +93,13 @@ export interface Line {
 /**
  * running：在区间里跑
  * dwelling：到站了，没有红灯，马上会自动继续
- * held：被叫停，或停在红灯前，等发车
+ * held：被叫停、停在红灯前，或是退站后刚换上来的新车，等发车
  * waiting：自己停下了（反问、权限询问、前方区间占用），等人或等条件
- * finished：到了终点
+ * finished：到了终点。不是终态：进站对齐有冲突时它会再次离站
  * failed：出错或中断
  * retired：被退站换下
+ *
+ * held 和 waiting 都由 train.released 结束。
  */
 export type TrainStatus = 'running' | 'dwelling' | 'held' | 'waiting' | 'finished' | 'failed' | 'retired'
 
@@ -102,13 +111,16 @@ export interface Train {
   stationId: StationId
   /** 为真时车在 stationId 之后的区间里，否则停在站上。 */
   inSection: boolean
-  hold?: { cause: 'stop' | 'signal' | 'check'; reason?: string; by: Actor }
+  /** rollback：退站后换上来的新车，还没发过车。它没有对应的 train.held 事件。 */
+  hold?: { cause: 'stop' | 'signal' | 'check' | 'rollback'; reason?: string; by: Actor }
   waiting?: { reason: 'question' | 'permission' | 'claim' | 'other'; detail: string }
   /** 已给出、还没随下一次发车送达的新指令。 */
   pendingInstructions: string[]
+  /** 退站换上来的车，记下它接替的是哪辆。来自 train.rolledBack。 */
   forkedFrom?: TrainId
 }
 
+/** 一个站上同一种灯最多一盏，所以（线路、车站、种类）就是一盏灯的身份。 */
 export interface Signal {
   lineId: LineId
   stationId: StationId

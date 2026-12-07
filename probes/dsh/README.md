@@ -20,7 +20,9 @@ dsh 主目录（`.home/`，不碰 `~/.dsh`）启动 dsh，配置只有基础层�
 dsh 里的探针插件（`plugin/probe.ts`）加载场景文件并驱动会话。
 
 一个场景是 `scenarios/` 下的一个文件，导出两样东西：`respond` 是模型这一侧的剧本，
-`drive` 是驾驶这一侧。产物在 `.tmp/<场景名>/`：
+`drive` 是驾驶这一侧。它还可以导出 `workdirs`、`timeoutMs`、`env`，以及追加到配置层末尾的
+`patch`。文件名以下划线开头的是几个场景共用的剧本。每次运行前会清掉 `.home/` 里存的会话，
+所以场景可以反复跑。产物在 `.tmp/<场景名>/`：
 
 | 文件 | 内容 |
 |---|---|
@@ -43,3 +45,10 @@ dsh 里的探针插件（`plugin/probe.ts`）加载场景文件并驱动会话�
 | `s4-inject-fork` | 静止时注入、一轮中途转向、在轮次边界和中间分叉、分叉时换目录 |
 | `s5-concurrent` | 两个会话同时跑在不同目录，互相越界写文件 |
 | `s6-fixture` | 录一条完整线路，产出 `fixtures/` 里的回放素材 |
+| `s7a-batch-conclude` | 模型在同一条回复里先标完成、再写下一站的文件：只调用 `concludeTurn()` 时后面那次写入还会不会执行 |
+| `s7b-batch-deny` | 同上，`concludeTurn()` 之后拒绝其余调用 |
+| `s7c-batch-steer` | 同上，再在到站的那一步里送入一条中途指令 |
+| `s8a-background` | 后台任务和超时转后台：一轮结束后还有没有东西在跑，dsh 会不会自己开一轮，怎么杀掉。约需半分钟 |
+| `s8b-background-off` | 同样的剧本，关掉 `tool-bash` 的后台运行和超时转后台 |
+| `s9-fork-of-fork` | 从分叉出的会话再分叉：继承来的边界、自己的边界、连着三层、释放源会话之后 |
+| `s10-escape` | 靠 `working_directory`、`bash` 的 `workdir`、申请更宽的沙箱权限，能不能写到工作目录之外 |

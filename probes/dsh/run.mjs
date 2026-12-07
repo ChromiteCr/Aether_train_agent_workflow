@@ -3,6 +3,7 @@
 // 一个场景是 scenarios/<名字>.mjs，导出两样东西：
 //   respond(request)      模型这一侧的剧本，在本进程的假模型里执行
 //   drive(api, findings)  驾驶这一侧，在 dsh 进程里由探针插件执行
+// 还可以导出 workdirs、timeoutMs、env、patch（追加到配置层末尾的 YAML）。
 // 结果写到 .tmp/<名字>/：events.jsonl（dsh 里看到的事件）、requests.jsonl
 // （dsh 发给模型的请求）、findings.json（场景自己记下的结论）、dsh.log。
 
@@ -28,6 +29,8 @@ fs.mkdirSync(out, { recursive: true })
 
 // 隔离的 dsh 主目录：不读也不写用户自己的 ~/.dsh。
 const home = path.join(here, '.home')
+// dsh 把会话存在主目录里，会话 id 在整个主目录内不能重复。每次从空的开始，场景才能重跑。
+for (const stale of ['sessions', 'storages']) fs.rmSync(path.join(home, stale), { recursive: true, force: true })
 const profile = path.join(home, 'profiles', 'probe')
 fs.mkdirSync(profile, { recursive: true })
 fs.writeFileSync(
@@ -58,7 +61,9 @@ fs.writeFileSync(
   patchFile,
   fs
     .readFileSync(path.join(here, 'probe.patch.yml'), 'utf8')
-    .replace('__AETHER_PROBE_PLUGIN__', path.join(here, 'plugin', 'probe.ts')),
+    .replace('__AETHER_PROBE_PLUGIN__', path.join(here, 'plugin', 'probe.ts')) +
+    // 场景可以再追加几行自己的配置，例如关掉某个工具的某项能力。
+    (scenario.patch ? `\n# —— 场景 ${scenarioName} 追加 ——\n${scenario.patch.trim()}\n` : ''),
 )
 
 const child = spawn(

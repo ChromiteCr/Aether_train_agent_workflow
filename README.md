@@ -1,6 +1,9 @@
 # Aether
 
 ![version](https://img.shields.io/badge/version-A0-blue)
+![last commit](https://img.shields.io/github/last-commit/ChromiteCr/Aether_train_agent_workflow)
+![commit activity](https://img.shields.io/github/commit-activity/m/ChromiteCr/Aether_train_agent_workflow)
+![stars](https://img.shields.io/github/stars/ChromiteCr/Aether_train_agent_workflow)
 
 用铁路调度代替聊天框的 Agent 操作台。
 
@@ -10,7 +13,7 @@
 
 A0：立项与规格。已有事件模式、驱动接口和设计文档，还没有界面。
 
-第一个入口做成 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）的插件。A0 用一组探针实测了它的能力：按住和拒绝工具调用、每到一站强制结束一轮、叫停、分叉、并行会话的目录隔离，都能做到。结论在设计文档的最后一节。
+第一个入口做成 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）的插件。A0 用一组探针实测了它的能力：按住和拒绝工具调用、每到一站强制结束一轮、叫停、分叉和连续分叉、并行会话的目录隔离，都能做到；也找出了几处要绕开的地方（后台任务、同一条回复里的多个调用）。探针用的是按剧本回答的假模型，真实模型还没有跑。结论在设计文档的最后一节。
 
 设计文档：[docs/superpowers/specs/2026-12-07-aether-design.md](docs/superpowers/specs/2026-12-07-aether-design.md)
 
@@ -57,4 +60,4 @@ pnpm typecheck
 
 | 版本 | 日期 | 变更内容 | 类型 |
 |------|------|----------|------|
-| A0 | 2026-12-07 | 立项：工作区骨架、设计文档、事件模式与驱动接口、dsh 能力探针 | milestone |
+| A0 | 2026-12-07 | 立项：工作区骨架、设计文档、事件模式（含权限边界）与驱动接口、dsh 能力探针及结论 | milestone |

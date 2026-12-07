@@ -85,9 +85,13 @@ export function apply(ctx: any) {
     steer: (agent: any, value: string) => agent.steer(text(value)),
     inject: (agent: any, value: string) => agent.inject(text(value)),
     eventsOf: (agent: any) => logs.get(String(agent.id)) ?? [],
-    /** 从 boundary（含）这个事件序号处分叉出一个新会话。 */
-    async fork(source: any, boundary: number, cwd: string, id = `session-${randomUUID()}`) {
-      const events = logs.get(String(source.id)) ?? []
+    /**
+     * 从 boundary（含）这个事件序号处分叉出一个新会话。
+     * events 默认用探针自己听到的事件；源会话本身是分叉出来的时候，继承来的那一段
+     * 不会再广播一遍，要从会话对象里读完整的日志传进来。
+     */
+    async fork(source: any, boundary: number, cwd: string, id = `session-${randomUUID()}`, events?: readonly any[]) {
+      events ??= logs.get(String(source.id)) ?? []
       const seed = buildForkSeed(events, boundary as any)
       const { provider, model } = ctx.agentDefaultModel.currentSelection()
       const handle = await ctx.agents.create({

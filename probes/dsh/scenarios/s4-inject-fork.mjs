@@ -107,6 +107,7 @@ export async function drive(api, findings) {
   }
 
   // 分叉一：在第一轮的边界。
+  const parentSeqBeforeFork = Number(agent.session.seq)
   const fork1 = await api.fork(agent, boundary1, cwd, 'session-s4-fork1')
   findings.fork1 = {
     header: api.safe(fork1.agent.session.header),
@@ -117,7 +118,7 @@ export async function drive(api, findings) {
   await turn(fork1.agent, '换个做法：第二步改成写 c.txt。')
   findings.fork1.reply = lastReply(fork1.agent)
   findings.fork1.wroteC = fs.existsSync(`${cwd}/c.txt`)
-  findings.fork1.parentSeqUnchanged = true
+  findings.fork1.parentSeqUnchanged = Number(agent.session.seq) === parentSeqBeforeFork
 
   // 分叉二：在第二轮中间（write b.txt 的调用已记录、结果还没有）。
   try {
