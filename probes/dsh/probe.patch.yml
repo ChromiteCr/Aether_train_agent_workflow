@@ -1,0 +1,49 @@
+# 探针用的配置层，叠在 dsh 基础层之上。
+# 做三件事：关掉一切对外上报；把模型指向本地假模型；装上探针插件。
+# 这是模板：run.mjs 把最后一行的占位符换成插件的绝对路径后再交给 dsh，
+# 因为插件行的 name 必须是字面量，不能用 !!js 表达式。
+
+# 探针里没有任何东西需要离开这台机器。
+- id: session-log-deepseek
+  disabled: true
+- id: otel
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+
+# 与 headless 配置一致：一次性运行不用交互式的凭据仓库。
+- id: hmr
+  disabled: true
+- id: credentials
+  disabled: true
+- id: authorization
+  disabled: true
+- id: deepseek-account
+  disabled: true
+
+# 自动起标题会多发一次模型请求，让剧本不好数步数。
+- id: session-title-llm
+  disabled: true
+
+# 本地假模型。密钥只是个占位符，假模型不校验它。
+- id: llm-pi-ai
+  config:
+    providers:
+      fake:
+        apiKeyEnv: AETHER_FAKE_KEY
+        api: openai-completions
+        baseURL: !!js process.env.AETHER_FAKE_URL
+        compat:
+          supportsDeveloperRole: false
+          maxTokensField: max_tokens
+        models:
+          - id: fake-model
+
+- id: agent-default-model
+  config:
+    provider: fake
+    model: fake-model
+
+- insert:
+    - id: aether-probe
+      name: '__AETHER_PROBE_PLUGIN__'
